@@ -314,7 +314,7 @@ public final class GboardRamblerDictationRuntimeTest {
         action.d = "world";
 
         FakeSpan span = new FakeSpan();
-        // Server already sent textBefore + delta:
+        // Server already sent textBefore + delta with null diff:
         span.c = "Hello world";
         span.j = action;
 
@@ -323,8 +323,13 @@ public final class GboardRamblerDictationRuntimeTest {
 
         GboardRamblerDictationRuntime.filterVoiceText(ext, proto);
 
-        // Already has prefix and delta, left untouched:
-        Assert.assertEquals("Hello world", span.c);
+        // Converted into a safe pure-append diff preserving "Hello " and committing "world":
+        Assert.assertNotNull(action.e);
+        FakeDiff diff = (FakeDiff) action.e;
+        Assert.assertEquals("Hello world", diff.c);
+        Assert.assertEquals("", diff.d);
+        Assert.assertEquals("", diff.e);
+        Assert.assertEquals("world", span.c);
         Assert.assertEquals(0, action.c);
     }
 
