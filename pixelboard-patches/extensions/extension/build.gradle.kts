@@ -88,8 +88,11 @@ android {
     }
 
     testOptions {
-        unitTests.all {
-            it.maxHeapSize = "2g"
+        unitTests {
+            isReturnDefaultValues = true
+            all {
+                it.maxHeapSize = "2g"
+            }
         }
     }
 
