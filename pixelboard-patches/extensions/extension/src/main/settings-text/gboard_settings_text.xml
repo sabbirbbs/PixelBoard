@@ -2969,4 +2969,28 @@
         <translation locale="th">นำเข้าไม่สำเร็จ: %1$s</translation>
         <translation locale="uk">Помилка імпорту: %1$s</translation>
     </string>
+    <string name="gboard_patches_rambler_voice_language_mode_title">
+        <translation locale="en">Voice language &amp; script</translation>
+    </string>
+    <string name="gboard_patches_rambler_voice_language_mode_summary">
+        <translation locale="en">Follow your selected keyboard automatically or lock voice typing to Bengali (বাংলা), Banglish, or English.</translation>
+    </string>
+    <string name="gboard_patches_rambler_voice_language_mode_auto">
+        <translation locale="en">Auto (Follow keyboard)</translation>
+    </string>
+    <string name="gboard_patches_rambler_voice_language_mode_bengali">
+        <translation locale="en">Bengali (বাংলা)</translation>
+    </string>
+    <string name="gboard_patches_rambler_voice_language_mode_banglish">
+        <translation locale="en">Banglish (Romanized)</translation>
+    </string>
+    <string name="gboard_patches_rambler_voice_language_mode_english">
+        <translation locale="en">English</translation>
+    </string>
+    <string name="gboard_patches_rambler_refine_punctuation_title">
+        <translation locale="en">Exact wording &amp; punctuation</translation>
+    </string>
+    <string name="gboard_patches_rambler_refine_punctuation_summary">
+        <translation locale="en">Keep exact spoken words without summarizing and refine commas, periods, and Bengali dari (।).</translation>
+    </string>
 </settings-text>

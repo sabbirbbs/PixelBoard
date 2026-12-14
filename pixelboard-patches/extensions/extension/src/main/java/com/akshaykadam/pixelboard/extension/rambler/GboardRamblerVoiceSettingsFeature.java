@@ -74,6 +74,9 @@ public final class GboardRamblerVoiceSettingsFeature
         Context context = host.getContext();
         boolean ramblerEnabled = GboardRamblerSettings.isRamblerEnabled(context);
         boolean verbatimEnabled = GboardRamblerSettings.isVerbatimModeEnabled(context);
+        boolean refinePunctuationEnabled =
+                GboardRamblerSettings.isRefinePunctuationVerbatimEnabled(context);
+        String voiceLanguageMode = GboardRamblerSettings.getVoiceLanguageMode(context);
 
         List<GboardPatchesSettingsContract.Row> transcriptionRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
@@ -83,6 +86,22 @@ public final class GboardRamblerVoiceSettingsFeature
                 true,
                 ramblerEnabled,
                 value -> saveRamblerEnabled(host, context, value)));
+        transcriptionRows.add(new GboardPatchesSettingsContract.SelectorRow(
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_rambler_voice_language_mode_title),
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_rambler_voice_language_mode_summary),
+                voiceLanguageModeLabel(context, voiceLanguageMode),
+                ramblerEnabled,
+                () -> showVoiceLanguageModeDialog(host, context)));
+        transcriptionRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_rambler_refine_punctuation_title),
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_rambler_refine_punctuation_summary),
+                ramblerEnabled,
+                refinePunctuationEnabled,
+                value -> saveRefinePunctuation(host, context, value)));
         transcriptionRows.add(new GboardPatchesSettingsContract.ToggleRow(
                 GboardSettingsText.get(context, R.string.gboard_patches_rambler_verbatim_title),
                 GboardSettingsText.get(context, R.string.gboard_patches_rambler_verbatim_summary),
@@ -104,6 +123,70 @@ public final class GboardRamblerVoiceSettingsFeature
                 GboardPatchesSettingsContract.PanelStyle.FLAT);
     }
 
+    public static void showVoiceLanguageModeDialog(
+            GboardPatchesSettingsContract.FeatureHost host,
+            Context context) {
+        if (host == null || context == null) {
+            return;
+        }
+        String currentMode = GboardRamblerSettings.getVoiceLanguageMode(context);
+        String[] labels = new String[] {
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_rambler_voice_language_mode_auto),
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_rambler_voice_language_mode_bengali),
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_rambler_voice_language_mode_banglish),
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_rambler_voice_language_mode_english)
+        };
+        String[] values = new String[] {
+                GboardRamblerSettings.VOICE_LANGUAGE_MODE_AUTO,
+                GboardRamblerSettings.VOICE_LANGUAGE_MODE_BENGALI,
+                GboardRamblerSettings.VOICE_LANGUAGE_MODE_BANGLISH,
+                GboardRamblerSettings.VOICE_LANGUAGE_MODE_ENGLISH
+        };
+        GboardPatchesSettingsContract.showChoiceDialog(
+                host,
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_rambler_voice_language_mode_title),
+                labels,
+                values,
+                currentMode,
+                null,
+                () -> {
+                },
+                value -> {
+                    try {
+                        GboardRamblerSettings.writeVoiceLanguageMode(context, value);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Failed to update Voice Language Mode", t);
+                    }
+                    try {
+                        GboardPatchesSettingsContract.refresh(host);
+                    } catch (Throwable ignored) {
+                    }
+                });
+    }
+
+    public static String voiceLanguageModeLabel(Context context, String mode) {
+        String normalized = GboardRamblerSettings.normalizeVoiceLanguageMode(mode);
+        if (GboardRamblerSettings.VOICE_LANGUAGE_MODE_BENGALI.equals(normalized)) {
+            return GboardSettingsText.get(context,
+                    R.string.gboard_patches_rambler_voice_language_mode_bengali);
+        }
+        if (GboardRamblerSettings.VOICE_LANGUAGE_MODE_BANGLISH.equals(normalized)) {
+            return GboardSettingsText.get(context,
+                    R.string.gboard_patches_rambler_voice_language_mode_banglish);
+        }
+        if (GboardRamblerSettings.VOICE_LANGUAGE_MODE_ENGLISH.equals(normalized)) {
+            return GboardSettingsText.get(context,
+                    R.string.gboard_patches_rambler_voice_language_mode_english);
+        }
+        return GboardSettingsText.get(context,
+                R.string.gboard_patches_rambler_voice_language_mode_auto);
+    }
+
     private void saveRamblerEnabled(
             GboardPatchesSettingsContract.FeatureHost host,
             Context context,
@@ -112,6 +195,18 @@ public final class GboardRamblerVoiceSettingsFeature
             GboardRamblerSettings.writeRamblerEnabled(context, enabled);
         } catch (Throwable t) {
             Log.w(TAG, "Failed to update Rambler enabled preference", t);
+        }
+        refreshSafely(host);
+    }
+
+    private void saveRefinePunctuation(
+            GboardPatchesSettingsContract.FeatureHost host,
+            Context context,
+            boolean enabled) {
+        try {
+            GboardRamblerSettings.writeRefinePunctuationVerbatimEnabled(context, enabled);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to update punctuation refinement preference", t);
         }
         refreshSafely(host);
     }

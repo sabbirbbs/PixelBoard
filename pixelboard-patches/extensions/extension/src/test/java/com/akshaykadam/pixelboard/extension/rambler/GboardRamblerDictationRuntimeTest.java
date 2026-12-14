@@ -794,6 +794,54 @@ public final class GboardRamblerDictationRuntimeTest {
     }
 
     @Test
+    public void refinesBengaliPunctuationAndSpacingSafely() {
+        Assert.assertEquals(
+                "আমি ভালো আছি। তুমি কেমন আছ?",
+                GboardRamblerDictationRuntime.refineBengaliPunctuation(
+                        "আমি ভালো আছি. তুমি কেমন আছ ?"));
+        Assert.assertEquals(
+                "হ্যাঁ, আমি যাব। তুমি যাবে?",
+                GboardRamblerDictationRuntime.refineBengaliPunctuation(
+                        "হ্যাঁ ,আমি যাব ।তুমি যাবে?"));
+        Assert.assertEquals(
+                "আমার সাইট example.com ভিজিট করো।",
+                GboardRamblerDictationRuntime.refineBengaliPunctuation(
+                        "আমার সাইট example.com ভিজিট করো."));
+        Assert.assertEquals(
+                "১. প্রথম কাজ। দাম ৩.৫০ টাকা, মোট ১,০০০ টাকা।",
+                GboardRamblerDictationRuntime.refineBengaliPunctuation(
+                        "১. প্রথম কাজ। দাম ৩.৫০ টাকা, মোট ১,০০০ টাকা."));
+        Assert.assertEquals(
+                "অপেক্ষা করো...",
+                GboardRamblerDictationRuntime.refineBengaliPunctuation("অপেক্ষা করো..."));
+        Assert.assertEquals(
+                "আমি ভালো আছি।",
+                GboardRamblerDictationRuntime.joinBeforeAndSpoken("আমি ভালো আছি", "।"));
+    }
+
+    @Test
+    public void filterVoiceTextRefinesBengaliPunctuationInDictation() {
+        FakeExtension1883 ext = new FakeExtension1883("", "", "");
+
+        FakeAction action = new FakeAction();
+        action.c = 0; // DEFAULT_INTENT_DICTATION
+        action.d = "আমি এখন বাংলায় বলছি ,দাড়ি ও কমা ঠিকভাবে বসবে.";
+
+        FakeSpan span = new FakeSpan();
+        span.c = "আমি এখন বাংলায় বলছি ,দাড়ি ও কমা ঠিকভাবে বসবে.";
+        span.j = action;
+
+        FakeProto proto = new FakeProto();
+        proto.b = Collections.singletonList(span);
+
+        GboardRamblerDictationRuntime.filterVoiceText(ext, proto);
+
+        Assert.assertEquals(
+                "আমি এখন বাংলায় বলছি, দাড়ি ও কমা ঠিকভাবে বসবে।",
+                span.c);
+    }
+
+    @Test
     public void handlesNullOrMalformedGracefully() {
         GboardRamblerDictationRuntime.filterVoiceText(null);
         GboardRamblerDictationRuntime.filterVoiceText("not_a_proto");

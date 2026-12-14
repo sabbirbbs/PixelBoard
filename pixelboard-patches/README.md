@@ -55,6 +55,7 @@ This repository contains the patch definitions and extension bytecode for **Pixe
 - **Unlimited Google Translate Input & Unlimited Undo**: Removes the built-in translator character cap and removes history caps from the undo stack.
 - **Extended Clipboard History Retention**: Break free from the stock 24-hour limit! Save copied items for 1 hour, 24 hours, 7 days, 30 days, or permanently (Never), integrated into Gboard preferences and PixelBoard Settings with crash-free value migration.
 - **Verbatim Voice Dictation & Text Preservation**: Fixed speech dictation in Rambler mode committing spoken prompts verbatim and preserving existing field text and diacritics (such as Vietnamese) when dictating or stopping the mic.
+- **Bengali (`বাংলা`), Banglish & English Voice Script Modes + Exact Punctuation**: Qualifies Bengali S3 primary tags (`bn-Beng-BD` / `bn-Beng-IN`), maps Bengali transliteration layouts (`bn-Latn-*`, `bn-XT`, `bn-XA`), adds a **Voice language & script** selector (*Auto*, *Bengali (বাংলা)*, *Banglish*, *English*) and **Exact wording & punctuation** toggle in settings, and safely refines Bengali dari (`।`) and comma spacing.
 - **Clipboard History Sync**: Foreground clipboard sync fix for Samsung One UI & Vivo devices (#17).
 - **Multilingual UI & Bloatware Removal**: Fully translated Advanced Settings across 20+ locales with promotional clutter removed and native Personal Dictionary & Physical Keyboard preferences preserved (#91, #94).
 - **Complete Arabic (ar) Localization**: Full Arabic translation for Advanced Settings and AI features (#53).
@@ -92,11 +93,10 @@ Run tests to verify all patch contracts and bytecode transformations:
 
 ---
 
-## Author & Maintainer
+## Author & Maintainers
 
-**Akshay Kadam**
-- GitHub: [@Akshayykadam](https://github.com/Akshayykadam)
-- Repository: [PixelBoard](https://github.com/Akshayykadam/PixelBoard)
+- **Fork Maintainer**: [@sabbirbbs](https://github.com/sabbirbbs) — [sabbirbbs/PixelBoard](https://github.com/sabbirbbs/PixelBoard)
+- **Upstream Author**: **Akshay Kadam** ([@Akshayykadam](https://github.com/Akshayykadam)) — [Akshayykadam/PixelBoard](https://github.com/Akshayykadam/PixelBoard)
 
 ---
 

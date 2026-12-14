@@ -4,14 +4,16 @@
 
 **Pixel 11 Series Rambler Voice Typing & AI Writing Assistant for any Android**
 
+> **Maintained Fork**: [`sabbirbbs/PixelBoard`](https://github.com/sabbirbbs/PixelBoard) (forked from [`Akshayykadam/PixelBoard`](https://github.com/Akshayykadam/PixelBoard)) — adds **Bengali (`বাংলা`) / Banglish / English** voice script switching and **exact-wording punctuation refinement** (`।`, `,`, `?`, `!`).
+
 <!-- Primary Action: 1-Click Direct Download Links -->
 <p>
   <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/PixelBoard-1.4.1.apk">
-    <img src="docs/images/download-apk.svg" height="54" alt="Direct Download .APK File (v1.4.1, 83 MB)"/>
+    <img src="docs/images/download-apk.svg" height="54" alt="Upstream Base .APK File (v1.4.1, 83 MB)"/>
   </a>
   &nbsp;&nbsp;
   <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/patches-1.4.1.mpp">
-    <img src="docs/images/download-mpp.svg" height="54" alt="Morphe Patch .MPP File (v1.4.1, 2.1 MB)"/>
+    <img src="docs/images/download-mpp.svg" height="54" alt="Upstream Base .MPP File (v1.4.1, 2.1 MB)"/>
   </a>
 </p>
 
@@ -26,6 +28,30 @@ Your favourite Google keyboard, reimagined with smarter features, a cleaner look
 Talk naturally with Gemini Rambler, polish your messages with AI Writing Assistant, fix typos with smarter spelling and grammar suggestions, or grab text straight from your camera with Scan Text.
 
 Enjoy a fresh Material 3 Expressive design, rounded keys, Google Sans Flex typography, floating screenshot suggestions, smarter undo, revamped emojis, Super Insert, adjustable emoji sizes, and Samsung & Vivo clipboard history sync. Everything activates instantly, no restarts needed.
+
+This fork additionally resolves Rambler voice dictation turning spoken Bengali into Banglish, adds selectable **Auto / Bengali (`বাংলা`) / Banglish / English** voice modes, and refines Bengali & English punctuation (`।`, `,`, `?`, `!`) while preserving your exact spoken wording.
+
+---
+
+## Bengali, Banglish & English Voice Typing Enhancements
+
+In upstream PixelBoard, Bengali (`bn`) was omitted from Rambler S3 script qualification (`qualifyS3PrimaryLanguageTag`), `bn-XT` / `bn-XA` transliteration layouts were unmapped, and Indic native script mode was hardcoded without a selector for switching between Bengali, Banglish, and English.
+
+### What Was Added & Fixed
+
+1. **Native Bengali Script Enforcement (`bn-Beng-BD` / `bn-Beng-IN`)**:
+   - Qualifies Bengali S3 primary language tags to `bn-Beng-BD` / `bn-Beng-IN` in Rambler mode and maps Bengali transliteration layouts (`bn-Latn-BD`, `bn-Latn-IN`, `bn-XT`, `bn-XA`, `bn-XT-IN`, `bn-XA-IN`) to native Bengali (`bn-BD` / `bn-IN`).
+   - Adds explicit Bengali script instructions and example prompts while stripping the hardcoded Hinglish/Romanization override when native Bengali output is active.
+2. **Selectable Voice Language & Script Modes** (**Advanced settings** and **AI & Voice > Rambler Voice Dictation**):
+   - **Auto (Follow keyboard)** *(Default)*:
+     - When an **English** keyboard (`en-*`) is active: transcribes English speech in English; if you speak directly in Bengali, instructs Rambler to write native **Bengali (`বাংলা`)** instead of Banglish and normalizes Bengali transliteration secondary tags (`bn-XT` / `bn-Latn-*`) to `bn-BD` / `bn-IN`.
+     - When a **Bengali** or **Bengali Transliteration** keyboard (`bn-BD`, `bn-IN`, `bn-Latn-*`, `bn-XT`, `bn-XA`) is active: enforces native **Bengali (`বাংলা`)** script and filters conflicting English/Latin secondaries.
+   - **Bengali (বাংলা)**: Always forces native Bengali script (`bn-Beng-BD` / `bn-Beng-IN`) and Bengali punctuation (`।`, `,`), even if the active keyboard layout is English or Transliteration.
+   - **Banglish (Romanized)**: Switches/keeps `bn-Latn-BD` / `bn-Latn-IN`, preserves English secondaries and the Romanization override rule, and writes Bengali speech in natural Romanized Banglish while keeping English words in English.
+   - **English**: Enforces standard English dictation and filters out Bengali secondary tags to prevent language drift.
+3. **Exact Wording & Punctuation Refinement** (**Exact wording & punctuation**, ON by default):
+   - Instructs Rambler to transcribe your exact spoken words same-to-same without summarizing, rephrasing, or omitting details while accurately placing commas (`,`), question marks (`?`), exclamation marks (`!`), periods (`.`), and Bengali dari (`।`).
+   - Applies safe post-processing (`GboardRamblerDictationRuntime.refineBengaliPunctuation`) on Bengali output to convert sentence-ending ASCII `.` or `|` into Bengali dari (`।`) and clean spacing around `।`, `,`, `?`, `!` — without touching URLs, emails, `...`, numbered lists (`১. `), decimals (`৩.৫০`), or thousands separators (`১,০০০`).
 
 ---
 
@@ -42,7 +68,7 @@ Enjoy a fresh Material 3 Expressive design, rounded keys, Google Sans Flex typog
 
 ## Key Features
 
-- **Gemini "Rambler" Natural Voice Typing**: Speaks naturally by filtering out stutters and filler words (*"um"*, *"ah"*), auto-corrects self-corrections on the fly, auto-punctuates sentences, supports in-draft voice edits on Gboard 18.6.10/18.8.3, includes a keyboard menu **Verbatim Dictation** toggle, and features an ergonomically minimizable voice toolbar.
+- **Gemini "Rambler" Natural Voice Typing**: Speaks naturally by filtering out stutters and filler words (*"um"*, *"ah"*), auto-corrects self-corrections on the fly, auto-punctuates sentences, supports in-draft voice edits on Gboard 18.6.10/18.8.3, includes a keyboard menu **Verbatim Dictation** toggle, **Voice language & script** selector (*Auto*, *Bengali*, *Banglish*, *English*), **Exact wording & punctuation** refinement, and an ergonomically minimizable voice toolbar.
 - **In-Line AI Writing Assistant**: One-tap proofreading, grammar fixes via interactive suggestion chips, quick tone rewrite (*Professional*, *Casual*, *Concise*, *Emotive*), and free-cursor lock mode across every application.
 - **In-App Updater & Direct APK Sharing**: The signed PixelBoard APK can check for releases, show changelogs, download updates from Settings, and share the PixelBoard APK directly.
 - **Unlimited Translate & Undo**: Removes the built-in translator character cap and removes undo history limits so you can revert further back while editing.
@@ -114,6 +140,8 @@ PixelBoard features a clean, minimal preference screen modeled directly after th
 - **Support All Keyboards**: Extends AI writing assistance beyond English to all keyboard layouts.
 - **Inference Backend Type**: On supported hardware, select between `GBOARD_SERVER`, `PRIVATE_INFERENCE_AICORE`, and `PRIVATE_INFERENCE_ASTREA`.
 - **Enable Advanced Voice Typing**: Unlocks the *Rambler* dictation engine in Voice typing settings.
+- **Voice language & script**: Choose **Auto (Follow keyboard)**, **Bengali (বাংলা)**, **Banglish (Romanized)**, or **English** (available in both **Advanced settings** and **AI & Voice > Rambler Voice Dictation**).
+- **Exact wording & punctuation**: Keeps your exact spoken wording without summarizing while refining commas, periods, and Bengali dari (`।`).
 - **In-App Updates**: The signed PixelBoard APK includes an updater for releases from GitHub.
 - **Expressive look**: Enable rounded keycaps, rounded top corners, and sunburst toolbar buttons.
 - **Multilingual Support**: Fully localized in 20+ languages matching your device's system locale.
@@ -126,7 +154,7 @@ PixelBoard features a clean, minimal preference screen modeled directly after th
 ## Installation Guide
 
 ### Option A: Direct Download on Your Phone (Easiest)
-1. Download [**PixelBoard Stable APK (v1.4.1, 83 MB)**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/PixelBoard-1.4.1.apk) (or view the [**v1.4.1 Release Page**](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.1)).
+1. Download the compiled APK from your [**Releases**](https://github.com/sabbirbbs/PixelBoard/releases) page (or upstream [**PixelBoard Stable APK (v1.4.1, 83 MB)**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/PixelBoard-1.4.1.apk) for the unmodified upstream base).
 2. Tap the downloaded `.apk` in your notification drawer or Downloads folder.
 3. If prompted, toggle **"Allow from this source"** and tap **Install**.
 4. Enable PixelBoard in **Settings > System > Languages & input > On-screen keyboard**.
@@ -134,52 +162,53 @@ PixelBoard features a clean, minimal preference screen modeled directly after th
 ### Option B: Sideload via ADB (For Developers)
 Connect your Android phone via USB with USB Debugging enabled:
 ```bash
-adb install -r PixelBoard-1.4.1.apk
+adb install -r output/PixelBoard.apk
 adb shell am force-stop com.akshaykadam.pixelboard
 ```
-*(If building from source locally, use `adb install -r output/PixelBoard.apk`)*
 
 ### Option C: Patch via Morphe Manager (On-Device Patcher)
 You can patch your stock Gboard APK directly on your phone using **Morphe Manager**:
 1. Install **Morphe Manager** on your Android device.
 2. Get the two required files:
-   - **Patch Bundle**: [**PixelBoard.mpp**](https://github.com/Akshayykadam/PixelBoard/raw/main/patches/PixelBoard.mpp) (or versioned [**patches-1.4.1.mpp**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/patches-1.4.1.mpp))
+   - **Patch Bundle**: Build `patches-*.mpp` via GitHub Actions (`.github/workflows/build.yml`) or `./build.sh -r`, or use the base [**PixelBoard.mpp**](https://github.com/sabbirbbs/PixelBoard/raw/main/patches/PixelBoard.mpp)
    - **Stock Base APK**: Download the official base bundle from [**APKMirror (Gboard 18.8.3 arm64-v8a)**](https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/gboard-the-google-keyboard-18-8-3-1022711984-release-arm64-v8a-android-apk-download/).
-3. Load `PixelBoard.mpp` (or `patches-1.4.1.mpp`) as the patch source in Morphe Manager.
+3. Load the compiled `.mpp` as the patch source in Morphe Manager.
 4. When Morphe offers to find the APK, choose **No, I already have it** (or select **Storage**) and pick the downloaded APKMirror `.apkm` or standalone `.apk`. Morphe verifies the original signature and merges splits when needed.
 5. Select **Package Rename**, **AI Writing Tools**, and **Advanced Voice Typing**, then tap **Patch** (leave **Signing certificate SHA-256** blank for Morphe Manager's on-device signing, or optionally set a 64-character hex digest).
-
-PixelBoard Updates is available in APKs signed with the PixelBoard release key.
 
 > [!IMPORTANT]
 > **Gboard 18.6.10 and 18.8.3** use **Package Rename**, **AI Writing Tools**, and **Advanced Voice Typing**. `signing_certificate_sha256` is optional in Morphe Manager (blank allows the renamed app's own startup check with your local signing key), while `./build.sh` supplies the PixelBoard release certificate digest automatically.
 
-### Build from an APKMirror bundle
+### Build from Source & APKMirror Bundle
 
-Place `APKEditor.jar` in `tools/` and use the Gboard 18.8.3 arm64-v8a `.apkm` as input. The script merges the base and splits, patches the result, and signs `output/PixelBoard-18.8.3.apk` and `output/PixelBoard-1.4.1.apk`.
+To recompile the modified patch bundle (`pixelboard-patches/`) and patch a stock Gboard `.apkm` / `.apk`:
+
+1. Ensure **Java 21+** and Android SDK are installed, and configure GitHub Packages read credentials (`gpr.user` / `gpr.key` in `pixelboard-patches/gradle.properties`, or `GITHUB_ACTOR` / `GITHUB_TOKEN`) to resolve `app.morphe.patches`.
+2. Place `APKEditor.jar` in `tools/` if patching a `.apkm` bundle, then run:
 
 ```bash
-./build.sh "/path/to/gboard-18.8.3.apkm"
+./build.sh -r "/path/to/gboard-18.8.3.apkm"
 ```
 
-For local builds without an explicit file argument, `./build.sh` checks `input/gboard-18.6.10-merged.apk` or `input/gboard.apk`. The published PixelBoard `1.4.1` APK is based on Gboard `18.8.3`.
+For local builds without an explicit file argument, `./build.sh -r` checks `input/gboard-18.6.10-merged.apk` or `input/gboard.apk`. Pushing to `main` on GitHub also triggers `.github/workflows/build.yml` to compile and upload the `.mpp` artifact automatically.
 
 > [!TIP]
-> You can also add PixelBoard as a custom auto-updating patch source in Morphe Manager by adding:
+> You can also add this fork as a custom auto-updating patch source in Morphe Manager by adding:
 > ```text
-> https://raw.githubusercontent.com/Akshayykadam/PixelBoard/main/patches-bundle.json
+> https://raw.githubusercontent.com/sabbirbbs/PixelBoard/main/patches-bundle.json
 > ```
 
-### Downloads & Checksums (v1.4.1)
+### Upstream Base Downloads & Checksums (v1.4.1)
 
 | File | Size | SHA-256 | Download |
 | :--- | :--- | :--- | :--- |
-| `PixelBoard-1.4.1.apk` | `83 MB` | `5a03a7bd506bafe01cfad18323767328472194a22279f4428540c364f2a6619d` | [Download APK](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/PixelBoard-1.4.1.apk) |
-| `patches-1.4.1.mpp` | `2.1 MB` | `b38e919a4430ebd4e47b04c694817ffffe1314f7fe91062fe8a4fc17aa425026` | [Download Patch Bundle](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/patches-1.4.1.mpp) |
-| `PixelBoard.mpp` (`main`) | `2.1 MB` | `b38e919a4430ebd4e47b04c694817ffffe1314f7fe91062fe8a4fc17aa425026` | [Raw Patch on `main`](https://github.com/Akshayykadam/PixelBoard/raw/main/patches/PixelBoard.mpp) |
+| `PixelBoard-1.4.1.apk` | `83 MB` | `5a03a7bd506bafe01cfad18323767328472194a22279f4428540c364f2a6619d` | [Upstream APK](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/PixelBoard-1.4.1.apk) |
+| `patches-1.4.1.mpp` | `2.1 MB` | `b38e919a4430ebd4e47b04c694817ffffe1314f7fe91062fe8a4fc17aa425026` | [Upstream Patch Bundle](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/patches-1.4.1.mpp) |
+| `PixelBoard.mpp` (`main`) | `2.1 MB` | `b38e919a4430ebd4e47b04c694817ffffe1314f7fe91062fe8a4fc17aa425026` | [Raw Patch on `main`](https://github.com/sabbirbbs/PixelBoard/raw/main/patches/PixelBoard.mpp) |
 
-- **Release Notes & Assets**: [PixelBoard v1.4.1 Release](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.1)
-- **Morphe Auto-Update Source**: `https://raw.githubusercontent.com/Akshayykadam/PixelBoard/main/patches-bundle.json`
+- **Fork Repository**: [sabbirbbs/PixelBoard](https://github.com/sabbirbbs/PixelBoard)
+- **Upstream Release Notes & Assets**: [Akshayykadam/PixelBoard v1.4.1](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.1)
+- **Morphe Auto-Update Source**: `https://raw.githubusercontent.com/sabbirbbs/PixelBoard/main/patches-bundle.json`
 - **Stock Base APK (for patching)**: [Gboard 18.8.3 arm64-v8a (APKMirror)](https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/gboard-the-google-keyboard-18-8-3-1022711984-release-arm64-v8a-android-apk-download/)
 
 ---
@@ -187,9 +216,9 @@ For local builds without an explicit file argument, `./build.sh` checks `input/g
 ## 📁 Project Structure
 
 ```text
-GBoardMod/
-├── README.md                  # Project documentation & direct download links
-├── build.sh                   # 1-click automated build & patching script (100% offline)
+PixelBoard/
+├── README.md                  # Project documentation & build instructions
+├── build.sh                   # Automated build & patching script (-r recompiles patches)
 ├── options.json               # Patch configuration profile
 ├── patches/
 │   ├── PixelBoard.mpp         # Pre-bundled offline patch pack (~2.1 MB)
@@ -198,7 +227,7 @@ GBoardMod/
 ├── input/
 │   └── gboard.apk             # Base stock Gboard APK / APKM (e.g. v18.8.3 Release)
 ├── output/
-│   ├── PixelBoard.apk         # Compiled APK (local build output / hosted on GitHub Releases)
+│   ├── PixelBoard.apk         # Compiled APK (local build output)
 │   └── patching-result.json   # Patch verification report
 ├── tools/
 │   ├── patcher.jar            # Standalone patch compiler CLI (Java 21)
@@ -228,11 +257,10 @@ GBoardMod/
 
 ---
 
-## Developer & Maintainer
+## Maintainers
 
-**Akshay Kadam**
-- GitHub: [@Akshayykadam](https://github.com/Akshayykadam)
-- Project Repository: [PixelBoard](https://github.com/Akshayykadam/PixelBoard)
+- **Fork Maintainer (Bengali / Banglish / Punctuation Enhancements)**: [@sabbirbbs](https://github.com/sabbirbbs) — [sabbirbbs/PixelBoard](https://github.com/sabbirbbs/PixelBoard)
+- **Upstream Author & Maintainer**: **Akshay Kadam** ([@Akshayykadam](https://github.com/Akshayykadam)) — [Akshayykadam/PixelBoard](https://github.com/Akshayykadam/PixelBoard)
 
 ---
 

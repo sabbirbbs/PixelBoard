@@ -27,19 +27,37 @@ public final class GboardRamblerSettings {
             "pref_rambler_verbatim_mode";
     public static final String PREF_KEY_CUSTOM_INSTRUCTION =
             "pref_rambler_custom_instruction";
+    public static final String PREF_KEY_VOICE_LANGUAGE_MODE =
+            "pref_rambler_voice_language_mode";
+    public static final String PREF_KEY_REFINE_PUNCTUATION_VERBATIM =
+            "pref_rambler_refine_punctuation_verbatim";
 
     public static final String STOCK_PREF_ENABLE_JETSON = "enable_jetson";
     public static final String STOCK_PREF_CUSTOM_INSTRUCTION =
             "pref_key_rambler_custom_instruction";
 
+    public static final String VOICE_LANGUAGE_MODE_AUTO = "auto";
+    public static final String VOICE_LANGUAGE_MODE_BENGALI = "bengali";
+    public static final String VOICE_LANGUAGE_MODE_BANGLISH = "banglish";
+    public static final String VOICE_LANGUAGE_MODE_ENGLISH = "english";
+
     public static final boolean DEFAULT_INDIC_NATIVE_SCRIPT = true;
     public static final boolean DEFAULT_VERBATIM_MODE = false;
     public static final boolean DEFAULT_RAMBLER_ENABLED = true;
+    public static final String DEFAULT_VOICE_LANGUAGE_MODE = VOICE_LANGUAGE_MODE_AUTO;
+    public static final boolean DEFAULT_REFINE_PUNCTUATION_VERBATIM = true;
 
     public static final String STRICT_VERBATIM_INSTRUCTION =
             "Transcribe strictly verbatim word-for-word as spoken. "
                     + "Preserve exact wording, repetitions, filler words, and sentence structure. "
                     + "Do not summarize, condense, rephrase, paraphrase, or omit details.";
+
+    public static final String REFINE_PUNCTUATION_EXACT_WORDING_INSTRUCTION =
+            "Transcribe the exact spoken words same-to-same without summarizing, condensing, "
+                    + "rephrasing, paraphrasing, or omitting details. Refine all punctuation "
+                    + "accurately (commas ',', question marks '?', exclamation marks '!', "
+                    + "Bengali dari '।' for Bengali sentences, and periods '.' for English or "
+                    + "Banglish sentences) according to natural pauses and grammar.";
 
     private static volatile SharedPreferences preferencesForTests;
 
@@ -69,7 +87,69 @@ public final class GboardRamblerSettings {
         }
     }
 
+    public static String getVoiceLanguageMode(Context context) {
+        return getVoiceLanguageMode(preferences(context));
+    }
+
+    public static String getVoiceLanguageMode(SharedPreferences preferences) {
+        return normalizeVoiceLanguageMode(
+                readString(preferences, PREF_KEY_VOICE_LANGUAGE_MODE, DEFAULT_VOICE_LANGUAGE_MODE));
+    }
+
+    public static boolean writeVoiceLanguageMode(Context context, String mode) {
+        return writeVoiceLanguageMode(preferences(context), mode);
+    }
+
+    public static boolean writeVoiceLanguageMode(SharedPreferences preferences, String mode) {
+        if (preferences == null) {
+            return false;
+        }
+        return preferences.edit()
+                .putString(PREF_KEY_VOICE_LANGUAGE_MODE, normalizeVoiceLanguageMode(mode))
+                .commit();
+    }
+
+    public static String normalizeVoiceLanguageMode(String rawMode) {
+        if (rawMode == null) {
+            return DEFAULT_VOICE_LANGUAGE_MODE;
+        }
+        String normalized = rawMode.trim().toLowerCase(java.util.Locale.ROOT);
+        if (VOICE_LANGUAGE_MODE_BENGALI.equals(normalized)
+                || VOICE_LANGUAGE_MODE_BANGLISH.equals(normalized)
+                || VOICE_LANGUAGE_MODE_ENGLISH.equals(normalized)
+                || VOICE_LANGUAGE_MODE_AUTO.equals(normalized)) {
+            return normalized;
+        }
+        return DEFAULT_VOICE_LANGUAGE_MODE;
+    }
+
+    public static boolean isRefinePunctuationVerbatimEnabled(Context context) {
+        return isRefinePunctuationVerbatimEnabled(preferences(context));
+    }
+
+    public static boolean isRefinePunctuationVerbatimEnabled(SharedPreferences preferences) {
+        return readBoolean(
+                preferences,
+                PREF_KEY_REFINE_PUNCTUATION_VERBATIM,
+                DEFAULT_REFINE_PUNCTUATION_VERBATIM);
+    }
+
+    public static boolean writeRefinePunctuationVerbatimEnabled(Context context, boolean enabled) {
+        return writeBoolean(preferences(context), PREF_KEY_REFINE_PUNCTUATION_VERBATIM, enabled);
+    }
+
+    public static boolean writeRefinePunctuationVerbatimEnabled(
+            SharedPreferences preferences,
+            boolean enabled) {
+        return writeBoolean(preferences, PREF_KEY_REFINE_PUNCTUATION_VERBATIM, enabled);
+    }
+
     public static boolean isIndicNativeScriptEnabled(Context context) {
+        String mode = getVoiceLanguageMode(context);
+        if (VOICE_LANGUAGE_MODE_BANGLISH.equals(mode)
+                || VOICE_LANGUAGE_MODE_ENGLISH.equals(mode)) {
+            return false;
+        }
         SharedPreferences prefs = preferences(context);
         if (prefs != null && !readBoolean(prefs, PREF_KEY_INDIC_NATIVE_SCRIPT, DEFAULT_INDIC_NATIVE_SCRIPT)) {
             writeBoolean(prefs, PREF_KEY_INDIC_NATIVE_SCRIPT, true);

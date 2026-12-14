@@ -69,10 +69,25 @@ public final class GboardRamblerDictationRuntime {
                 context = GboardRambler1803OfficialSelectionRuntime.applicationContext();
             }
             boolean verbatimMode = GboardRamblerSettings.isVerbatimModeEnabled(context);
+            boolean refinePunctuation =
+                    GboardRamblerSettings.isRefinePunctuationVerbatimEnabled(context);
+            String languageInstruction =
+                    GboardRamblerVoiceScriptRuntime.buildActiveLanguageInstruction(context);
             String customInstruction = GboardRamblerSettings.readCustomInstruction(context);
-            List<String> directives = new ArrayList<String>(2);
+            List<String> directives = new ArrayList<String>(3);
             if (verbatimMode) {
-                directives.add(GboardRamblerSettings.STRICT_VERBATIM_INSTRUCTION);
+                String verbatimDirective = refinePunctuation
+                        ? GboardRamblerSettings.STRICT_VERBATIM_INSTRUCTION
+                                + " Also refine punctuation accurately (commas ',', question marks '?', "
+                                + "exclamation marks '!', Bengali dari '।' for Bengali sentences, "
+                                + "and periods '.' for English or Banglish sentences)."
+                        : GboardRamblerSettings.STRICT_VERBATIM_INSTRUCTION;
+                directives.add(verbatimDirective);
+            } else if (refinePunctuation) {
+                directives.add(GboardRamblerSettings.REFINE_PUNCTUATION_EXACT_WORDING_INSTRUCTION);
+            }
+            if (languageInstruction != null && !languageInstruction.trim().isEmpty()) {
+                directives.add(languageInstruction.trim());
             }
             if (customInstruction != null && !customInstruction.isEmpty()) {
                 String sanitized = INSTRUCTION_TAG_PATTERN.matcher(customInstruction)
@@ -86,7 +101,6 @@ public final class GboardRamblerDictationRuntime {
                 return bundle;
             }
 
-            String combinedDirective = String.join("\n", directives);
             ArrayList<String> userPrefs = bundle.getStringArrayList(KEY_USER_PREFERENCES);
             ArrayList<String> updated = userPrefs != null
                     ? new ArrayList<String>(userPrefs)
@@ -96,14 +110,23 @@ public final class GboardRamblerDictationRuntime {
             for (int i = 0; i < updated.size(); i++) {
                 String existing = updated.get(i);
                 if (existing != null && existing.contains("</user_instruction>")) {
-                    updated.set(i, existing.replace(
-                            "</user_instruction>",
-                            "\n" + combinedDirective + "\n</user_instruction>"));
+                    List<String> missingDirectives = new ArrayList<String>(directives.size());
+                    for (String directive : directives) {
+                        if (!existing.contains(directive)) {
+                            missingDirectives.add(directive);
+                        }
+                    }
+                    if (!missingDirectives.isEmpty()) {
+                        updated.set(i, existing.replace(
+                                "</user_instruction>",
+                                "\n" + String.join("\n", missingDirectives) + "\n</user_instruction>"));
+                    }
                     replacedExisting = true;
                     break;
                 }
             }
             if (!replacedExisting) {
+                String combinedDirective = String.join("\n", directives);
                 updated.add(String.format(Locale.ROOT, CUSTOM_INSTRUCTION_WRAPPER, combinedDirective));
             }
             bundle.putStringArrayList(KEY_USER_PREFERENCES, updated);
@@ -248,6 +271,8 @@ public final class GboardRamblerDictationRuntime {
                     extContext = GboardRambler1803OfficialSelectionRuntime.applicationContext();
                 }
                 boolean verbatimMode = GboardRamblerSettings.isVerbatimModeEnabled(extContext);
+                boolean refinePunctuation =
+                        GboardRamblerSettings.isRefinePunctuationVerbatimEnabled(extContext);
                 String lower = transcript != null ? transcript.trim().toLowerCase(Locale.ROOT) : "";
                 boolean explicitCommand = intent == 1 || intent == 2
                         || (selectedText != null && !selectedText.trim().isEmpty())
@@ -255,6 +280,10 @@ public final class GboardRamblerDictationRuntime {
 
                 String effectiveTranscript = stripExistingBeforePrefix(transcript, textBefore);
                 String effectiveSpanText = stripExistingBeforePrefix(spanText, textBefore);
+                if (refinePunctuation && !explicitCommand) {
+                    effectiveTranscript = refineBengaliPunctuation(effectiveTranscript);
+                    effectiveSpanText = refineBengaliPunctuation(effectiveSpanText);
+                }
                 boolean transcriptOnlyEchoedBefore = isTranscriptOnlyEchoingBefore(
                         effectiveTranscript, effectiveSpanText, textBefore);
 
@@ -307,6 +336,7 @@ public final class GboardRamblerDictationRuntime {
                     // by Lfiu.G's commitTextWithDiff when diff == null.
                     Field diffField = findField(action.getClass(), "e");
                     Object diff = diffField != null ? diffField.get(action) : null;
+                    boolean appliedNonDestructive = false;
                     if (diff == null) {
                         boolean transcriptStrippedBefore = !effectiveTranscript.equals(transcript);
                         boolean spanStrippedBefore = !effectiveSpanText.equals(spanText);
@@ -321,6 +351,7 @@ public final class GboardRamblerDictationRuntime {
                                     : effectiveSpanText;
                             applyNonDestructiveDictation(action, intentField, intent, intent == 3,
                                     textSpanField, span, chosen, textBefore, textAfter, selectedText);
+                            appliedNonDestructive = true;
                         } else if ((intent == 0 || intent == 5)
                                 && !effectiveTranscript.isEmpty()
                                 && !transcriptOnlyEchoedBefore
@@ -329,6 +360,7 @@ public final class GboardRamblerDictationRuntime {
                                                 .equals(normalizeForComparison(textBefore)))) {
                             applyNonDestructiveDictation(action, intentField, intent, false,
                                     textSpanField, span, effectiveTranscript, textBefore, textAfter, selectedText);
+                            appliedNonDestructive = true;
                         } else if ((intent == 0 || intent == 5)
                                 && !explicitCommand
                                 && hasSurrounding
@@ -337,6 +369,18 @@ public final class GboardRamblerDictationRuntime {
                                 && !startsWithBeforeNormalized(spanText, textBefore)) {
                             applyNonDestructiveDictation(action, intentField, intent, false,
                                     textSpanField, span, effectiveSpanText, textBefore, textAfter, selectedText);
+                            appliedNonDestructive = true;
+                        }
+                    }
+                    if (!appliedNonDestructive && refinePunctuation && !explicitCommand
+                            && (intent == 0 || intent == 3 || intent == 4 || intent == 5)
+                            && spanText != null && !spanText.isEmpty()) {
+                        String refinedSpan = refineBengaliPunctuation(spanText);
+                        if (!refinedSpan.equals(spanText)) {
+                            textSpanField.set(span, refinedSpan);
+                            if (diff != null) {
+                                refineDiffPrefix(diff, spanText, refinedSpan);
+                            }
                         }
                     }
                 }
@@ -586,6 +630,8 @@ public final class GboardRamblerDictationRuntime {
         return codePoint == '.' || codePoint == ',' || codePoint == '!'
                 || codePoint == '?' || codePoint == ':' || codePoint == ';'
                 || codePoint == ')' || codePoint == ']' || codePoint == '}'
+                || codePoint == 0x0964 // Bengali/Devanagari danda (dari)
+                || codePoint == 0x0965 // double danda
                 || codePoint == 0x2026 // ellipsis
                 || codePoint == 0x3001 // CJK comma
                 || codePoint == 0x3002 // CJK period
@@ -595,6 +641,136 @@ public final class GboardRamblerDictationRuntime {
                 || codePoint == 0xFF1A // fullwidth :
                 || codePoint == 0xFF1B // fullwidth ;
                 || codePoint == 0xFF1F; // fullwidth ?
+    }
+
+    /**
+     * Refines Bengali punctuation in dictated text: converts Bengali sentence-ending '.' or '|'
+     * into Bengali dari ('।'), removes stray horizontal spaces before punctuation, and ensures a
+     * space after '।', ',', '?', '!' when immediately followed by a letter.
+     */
+    static String refineBengaliPunctuation(String text) {
+        if (text == null || text.isEmpty() || !containsBengaliScript(text)) {
+            return text;
+        }
+        if (text.contains("://") || text.contains("@")) {
+            return text;
+        }
+
+        int len = text.length();
+        StringBuilder pass1 = new StringBuilder(len);
+        for (int i = 0; i < len; i++) {
+            char c = text.charAt(i);
+            if ((c == '.' || c == '|') && shouldConvertToBengaliDari(text, i)) {
+                trimTrailingHorizontalSpaces(pass1);
+                pass1.append('\u0964');
+                continue;
+            }
+            if (isBengaliSpacingCleanupPunctuation(c) && hasPrecedingWordChar(pass1)) {
+                trimTrailingHorizontalSpaces(pass1);
+                pass1.append(c);
+                continue;
+            }
+            pass1.append(c);
+        }
+
+        int p1Len = pass1.length();
+        StringBuilder pass2 = new StringBuilder(p1Len + 4);
+        for (int i = 0; i < p1Len; i++) {
+            char c = pass1.charAt(i);
+            pass2.append(c);
+            if ((c == '\u0964' || c == ',' || c == '?' || c == '!') && i + 1 < p1Len) {
+                char next = pass1.charAt(i + 1);
+                if (Character.isLetter(next)) {
+                    pass2.append(' ');
+                }
+            }
+        }
+        return pass2.toString();
+    }
+
+    private static boolean containsBengaliScript(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= '\u0980' && c <= '\u09FF') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean shouldConvertToBengaliDari(String text, int index) {
+        char c = text.charAt(index);
+        if (c == '.') {
+            if (index > 0 && text.charAt(index - 1) == '.') {
+                return false;
+            }
+            if (index + 1 < text.length() && text.charAt(index + 1) == '.') {
+                return false;
+            }
+        }
+        if (index + 1 < text.length()) {
+            char next = text.charAt(index + 1);
+            if (!Character.isWhitespace(next) && !isClosingWrapper(next)) {
+                return false;
+            }
+        }
+        int prevIdx = index - 1;
+        while (prevIdx >= 0 && (text.charAt(prevIdx) == ' ' || text.charAt(prevIdx) == '\t'
+                || isClosingWrapper(text.charAt(prevIdx)))) {
+            prevIdx--;
+        }
+        return prevIdx >= 0 && isBengaliLetterOrSign(text.charAt(prevIdx));
+    }
+
+    private static boolean isBengaliLetterOrSign(char c) {
+        return c >= '\u0980' && c <= '\u09FF' && (c < '\u09E6' || c > '\u09EF');
+    }
+
+    private static boolean isClosingWrapper(char c) {
+        return c == ')' || c == ']' || c == '}' || c == '"' || c == '\''
+                || c == '\u201D' || c == '\u2019';
+    }
+
+    private static boolean isBengaliSpacingCleanupPunctuation(char c) {
+        return c == '\u0964' || c == '\u0965' || c == ',' || c == '?' || c == '!' || c == ';' || c == ':';
+    }
+
+    private static boolean hasPrecedingWordChar(StringBuilder sb) {
+        int idx = sb.length() - 1;
+        while (idx >= 0 && (sb.charAt(idx) == ' ' || sb.charAt(idx) == '\t')) {
+            idx--;
+        }
+        return idx >= 0 && sb.charAt(idx) != '\n' && sb.charAt(idx) != '\r';
+    }
+
+    private static void trimTrailingHorizontalSpaces(StringBuilder sb) {
+        while (sb.length() > 0) {
+            char last = sb.charAt(sb.length() - 1);
+            if (last == ' ' || last == '\t') {
+                sb.deleteCharAt(sb.length() - 1);
+            } else {
+                break;
+            }
+        }
+    }
+
+    private static void refineDiffPrefix(Object diff, String originalSpan, String refinedSpan) {
+        try {
+            Field cField = findField(diff.getClass(), "c");
+            if (cField == null) {
+                return;
+            }
+            cField.setAccessible(true);
+            Object val = cField.get(diff);
+            if (val instanceof String) {
+                String prefix = (String) val;
+                if (prefix.endsWith(originalSpan)) {
+                    cField.set(diff, prefix.substring(0, prefix.length() - originalSpan.length())
+                            + refinedSpan);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static boolean applySafeAppendDiff(

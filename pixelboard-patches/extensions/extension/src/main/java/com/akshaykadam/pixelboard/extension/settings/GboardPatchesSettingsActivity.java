@@ -82,6 +82,7 @@ import android.widget.TextView;
 import android.widget.VideoView;
 import com.akshaykadam.pixelboard.extension.advancedvoice.GboardAdvancedVoiceSettings;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerSettings;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerVoiceSettingsFeature;
 import com.akshaykadam.pixelboard.extension.writingtools.GboardAiWritingToolsSettings;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -3150,6 +3151,9 @@ public final class GboardPatchesSettingsActivity extends Activity
         boolean advancedVoiceEnabled = voicePrefs == null
                 || GboardAdvancedVoiceSettings.readEnabled(voicePrefs);
         boolean ramblerEnabled = GboardRamblerSettings.isRamblerEnabled(context);
+        boolean refinePunctuationEnabled =
+                GboardRamblerSettings.isRefinePunctuationVerbatimEnabled(context);
+        String voiceLanguageMode = GboardRamblerSettings.getVoiceLanguageMode(context);
         boolean expressiveLookEnabled = patchesPrefs == null
                 || GboardExpressiveLookSettings.readEnabled(patchesPrefs);
         boolean keyBounceEnabled = patchesPrefs == null
@@ -3205,6 +3209,27 @@ public final class GboardPatchesSettingsActivity extends Activity
                 ramblerEnabled,
                 value -> {
                     GboardRamblerSettings.writeRamblerEnabled(context, value);
+                    renderCurrentScreenSafely();
+                }));
+
+        ramblerRows.add(new GboardPatchesSettingsContract.SelectorRow(
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_rambler_voice_language_mode_title),
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_rambler_voice_language_mode_summary),
+                GboardRamblerVoiceSettingsFeature.voiceLanguageModeLabel(context, voiceLanguageMode),
+                advancedVoiceEnabled && ramblerEnabled,
+                () -> GboardRamblerVoiceSettingsFeature.showVoiceLanguageModeDialog(this, context)));
+
+        ramblerRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_rambler_refine_punctuation_title),
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_rambler_refine_punctuation_summary),
+                advancedVoiceEnabled && ramblerEnabled,
+                refinePunctuationEnabled,
+                value -> {
+                    GboardRamblerSettings.writeRefinePunctuationVerbatimEnabled(context, value);
                     renderCurrentScreenSafely();
                 }));
 
